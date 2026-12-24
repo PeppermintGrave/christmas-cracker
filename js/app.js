@@ -363,8 +363,30 @@ function loop(now) {
 // ----- no WebGL: the flat stand-in -----
 function flatBang() {
   Snd.unlock(); Snd.bang(0); document.body.classList.add('banged');
+  $('hint').classList.add('off');
   const b = $('bang'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
   setTimeout(() => { for (let i = 0; i < 3; i++) $('prize' + i).classList.add('on'); $('after').classList.add('on'); }, 900);
+}
+
+// Weak phones can crash the whole browser on the 3D scene, so they get the flat version.
+// ?lite forces flat, ?3d forces 3D. A 3D start that never finished also falls back to flat.
+const KEY = 'cracker-3d-starting';
+const store = (f) => { try { return f(window.localStorage); } catch (e) { return null; } };
+function wantsLite() {
+  const q = new URLSearchParams(location.search);
+  if (q.has('lite')) return true;
+  if (q.has('3d')) return false;
+  if (store((s) => s.getItem(KEY))) return true;
+  if (!/Android/i.test(navigator.userAgent)) return false;
+  if (navigator.deviceMemory && navigator.deviceMemory <= 4) return true;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return true;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpu = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+    return /Adreno[^0-9]*[345]\d\d|Mali-(4|T)|PowerVR/i.test(gpu);
+  } catch (e) { return true; }
 }
 
 async function boot() {
@@ -372,11 +394,18 @@ async function boot() {
   App.spec = boxSpec();
   const fromLink = await loadFromHash(true);
   if (!fromLink && /^#x-/.test(location.hash || '')) setTimeout(() => toast('That link did not work, so here is a plain cracker instead.', 4200), 600);
-  try { App.gl = !!window.THREE && Scene.init(canvas); } catch (e) { App.gl = false; if (window.console) console.warn('3D unavailable', e); }
+  const lite = wantsLite();
+  if (!lite) {
+    store((s) => s.setItem(KEY, '1'));
+    const settled = () => store((s) => s.removeItem(KEY));
+    setTimeout(settled, 20000); window.addEventListener('pagehide', settled);
+    canvas.addEventListener('webglcontextlost', () => { store((s) => s.setItem(KEY, '1')); location.reload(); });
+  }
+  try { App.gl = !lite && !!window.THREE && Scene.init(canvas); } catch (e) { App.gl = false; if (window.console) console.warn('3D unavailable', e); }
   if (App.gl) { Scene.setSpec(App.spec); window.addEventListener('resize', () => { Scene.layout(); insetForComposer(); }); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => Scene.setSpec(Scene.spec, { keep: true })); }
-  else { document.body.classList.add('nogl'); $('prizeRow').append($('prize0'), $('prize1'), $('prize2')); $('flatPull').addEventListener('click', flatBang); $('hint').innerHTML = '<b>Tap the cracker.</b> 3D is not available in this browser, so this is a flat version.'; }
+  else { document.body.classList.add('nogl'); $('prizeRow').append($('prize0'), $('prize1'), $('prize2')); $('flatPull').addEventListener('click', flatBang); $('hint').innerHTML = '<b>Tap the cracker.</b> This is the lighter flat version.'; }
   resetUi(); setTag();
-  if (!App.gl) $('hint').innerHTML = '<b>Tap the cracker.</b> 3D is not available in this browser, so this is a flat version.';
+  if (!App.gl) $('hint').innerHTML = '<b>Tap the cracker.</b> This is the lighter flat version.';
   if (!App.gl) lit = true; else setTimeout(() => wake(), 9000);
   last = performance.now(); requestAnimationFrame(loop);
 }
