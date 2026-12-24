@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Christmas Cracker</title>
+<meta name="description" content="A 3D British Christmas cracker on a candlelit table. Grab an end and pull, or have two people take an end each on one phone, until it tears and goes bang. Out fall a paper crown that never fits, a terrible joke and a tiny playable toy. You can describe a friend, pick a wrapping and send them their own cracker as a link. Also known as a party cracker, Christmas card game or e-card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<canvas id="gl" tabindex="0" aria-label="A Christmas cracker lying on a candlelit table. Drag either end to pull it, or hold the space bar."></canvas>
+<div class="vignette"></div>
+<div id="flash"></div>
+
+<header class="hud">
+  <div class="tag" id="tag"><small id="tagSmall"></small><b id="tagTo">Christmas cracker</b><span id="tagFrom">Pull it, then send one to a friend.</span></div>
+  <div class="hudbtns">
+    <button class="btn icon" id="soundBtn" aria-pressed="true" aria-label="Sound on" title="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="soundWaves" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+    <button class="btn" id="makeBtn">Send one</button>
+  </div>
+</header>
+
+<div class="ring" id="ring0"></div><div class="ring" id="ring1"></div>
+<p class="hint" id="hint"><b>Grab an end and pull.</b> Two of you? Take an end each.</p>
+<p class="hint top off" id="hintTop"><b>Grab this end</b> and pull.</p>
+<div id="bang" aria-hidden="true">BANG</div>
+<p class="verdict" id="verdictA" role="status"></p><p class="verdict" id="verdictB" aria-hidden="true"></p>
+
+<button class="prize" id="prize0"><span>Crown</span></button>
+<button class="prize" id="prize1"><span>Joke</span></button>
+<button class="prize" id="prize2"><span>Toy</span></button>
+<nav class="after" id="after"><button class="btn" id="againBtn">Pull another</button><button class="btn primary" id="sendBtn">Send one</button></nav>
+
+<div class="veil" id="veilCrown" role="dialog" aria-modal="true" aria-labelledby="crownH"><div class="card">
+  <button class="x" data-close aria-label="Close">×</button>
+  <h2 id="crownH">Paper crown</h2>
+  <canvas id="crownCv" aria-hidden="true"></canvas>
+  <p id="crownSay" role="status"></p>
+  <div class="row" style="justify-content:center"><button class="btn" id="crownBtn">Try it on</button><button class="btn ghost" data-close>Close</button></div>
+</div></div>
+<div class="veil" id="veilJoke" role="dialog" aria-modal="true" aria-labelledby="jokeH"><div class="card">
+  <button class="x" data-close aria-label="Close">×</button>
+  <h2 id="jokeH">The joke</h2>
+  <div class="slip" id="slip"><div class="q" id="jokeQ"></div><div class="a" id="jokeA"></div><div class="stamp">Certified terrible</div></div>
+  <p class="sub" id="jokeSub">Read it out loud.</p>
+  <div class="row"><button class="btn" id="jokeRead">Read it to me</button><button class="btn ghost" id="jokeBtn">Show the answer</button><button class="btn ghost" data-close>Close</button></div>
+</div></div>
+<div class="veil" id="veilToy" role="dialog" aria-modal="true" aria-labelledby="toyH"><div class="card">
+  <button class="x" data-close aria-label="Close">×</button>
+  <h2 id="toyH"></h2>
+  <p class="sub" id="toyBlurb"></p>
+  <div class="toywrap"><canvas id="toyCv" tabindex="0" aria-label="The toy. Tap, drag, or use space and arrow keys."></canvas>
+    <div class="toyend" id="toyEnd"><h3 id="toyEndH"></h3><p id="toyEndP"></p><p class="sub" id="toyEndS" style="color:var(--dim)"></p><button class="btn" id="toyAgain">Play again</button></div></div>
+</div></div>
+
+<div class="bar" id="bar"><p id="barSay" role="status"></p><div class="row"><button class="btn primary" id="barGo">Try it on</button><button class="btn" id="barAlt" hidden>Read it to me</button><button class="btn" id="barX">Close</button></div></div>
+<div class="toyhud" id="toyHud"><div class="tt"><b id="thTitle"></b><span id="thBlurb"></span></div><div class="stats"><span id="thL"></span><span id="thR"></span><span id="thM" role="status"></span></div><button class="btn icon" id="thX" aria-label="Close the game">×</button></div>
+<div class="toycard" id="toyCard" role="dialog" aria-labelledby="tcH"><h3 id="tcH"></h3><p id="tcP"></p><p id="tcS"></p><div class="row"><button class="btn primary" id="tcAgain">Play again</button><button class="btn" id="tcX">Close</button></div></div>
+<div id="flat"><button id="flatPull">Pull me</button></div>
+<div id="prizeRow"></div>
+<aside class="composer" id="composer" aria-labelledby="composerH">
+  <header><h2 id="composerH">Send a cracker</h2><button class="x" id="composerX" aria-label="Close">×</button></header>
+  <div class="steps" id="stepForm">
+    <div class="two">
+      <div class="field"><label for="fTo">Who is it for</label><input id="fTo" maxlength="20" autocomplete="off" placeholder="Dad"></div>
+      <div class="field"><label for="fFrom">From</label><input id="fFrom" maxlength="20" autocomplete="off" placeholder="Your name"></div>
+    </div>
+    <div class="field"><label for="fAbout">Describe them</label><textarea id="fAbout" rows="3" maxlength="320" placeholder="Golfs badly every Sunday. Loves sprouts. Asleep by the King’s speech."></textarea></div>
+    <div class="field"><span class="legend" id="wrapL">Wrapping</span><div class="wraps" id="wraps" role="radiogroup" aria-labelledby="wrapL"></div><p class="note" id="wrapNote"></p></div>
+    <p class="err" id="formErr" role="alert"></p>
+    <button class="btn primary" id="fillBtn">Fill the cracker</button>
+    <p class="note" id="fillNote">We pick a joke and a small game to match your description. It all goes in the link.</p>
+    <details class="note"><summary>Been sent a code instead of a link?</summary><div class="linkbox" style="margin-top:8px"><input id="codeIn" aria-label="Cracker code" placeholder="x-…"><button class="btn" id="codeBtn">Open</button></div></details>
+  </div>
+  <div class="steps" id="stepWork" hidden>
+    <div class="work"><span class="flame"></span><span id="workSay">Filling the cracker…</span></div>
+    <button class="btn" id="workStop" style="align-self:flex-start">Use a ready-made one instead</button>
+  </div>
+  <div class="steps" id="stepPreview" hidden>
+    <p class="note" id="viaNote"></p>
+    <div class="preview"><h3>The joke</h3><p class="q" id="pvQ"></p><p class="a" id="pvA"></p><div class="row"><button class="btn" id="pvWorse">Another joke</button></div></div>
+    <div class="preview"><h3>The toy</h3><p><b id="pvToyT"></b></p><p id="pvToyB"></p><div class="row"><button class="btn" id="pvTry">Play it</button></div></div>
+    <div class="preview"><h3>The crown</h3><p id="pvCrown"></p></div>
+    <p class="err" id="sealErr" role="alert"></p>
+    <button class="btn primary" id="sealBtn">Get the link</button>
+    <button class="btn" id="backBtn">Change the details</button>
+  </div>
+  <div class="steps" id="stepSealed" hidden>
+    <p style="margin:0;font-size:16px;line-height:1.4" id="sealedSay"></p>
+    <div class="linkbox"><input id="linkOut" readonly aria-label="Cracker link"><button class="btn primary" id="copyBtn">Copy link</button></div>
+    <p class="note" id="sealedNote"></p>
+    <button class="btn" id="pullMine">Pull it yourself</button>
+    <button class="btn" id="anotherBtn">Make another</button>
+  </div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="js/codec.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/toys.js"></script>
+<script src="js/crown.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
